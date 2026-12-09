@@ -54,7 +54,7 @@ button.p,button.on{background:linear-gradient(135deg,var(--ac),var(--ac2))}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:2px 12px 12px;margin-bottom:12px}#cfg[hidden]{display:none}
 .sws{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.sw{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px var(--bd)}.sw.sel{border-color:var(--fg)}
 .pick{display:flex;align-items:center;gap:8px;font-size:.9rem}.pick input{width:52px;height:46px;padding:2px}
-[hidden]{display:none!important}.del{min-height:34px;width:34px;padding:0;color:var(--bad)}.del .ic{width:18px;height:18px}
+[hidden]{display:none!important}.row.sm button{min-height:40px;padding:6px 10px;font-size:.88rem}.del{min-height:34px;width:34px;padding:0;color:var(--bad)}.del .ic{width:18px;height:18px}
 .savebar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;padding:8px 10px;margin-top:14px;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 4px 18px var(--sh);z-index:5}.savebar span{flex:1;font-size:.82rem;color:var(--dim)}.savebar.d span{color:var(--bad);font-weight:600}
 .na{opacity:.35}
 .er{color:var(--bad);font-weight:600}
@@ -87,7 +87,8 @@ button:disabled{opacity:.4;cursor:default}
 <details class="card opts"><summary><span>Tuỳ chọn ngẫu nhiên</span><small id="rsum"></small></summary><div class="chips"><label class="chip"><input type="checkbox" id="rP" checked>Câu gieo vần quốc phòng – chính trị</label><label class="chip"><input type="checkbox" id="rW" checked>Từ có nghĩa</label><label class="chip"><input type="checkbox" id="rG">Ghép phụ âm + vần (hay vô nghĩa)</label><label class="chip"><input type="checkbox" id="rD" checked>Số</label><label class="chip"><input type="checkbox" id="rL">Chữ cái lẻ</label><label class="chip"><input type="checkbox" id="rS" checked>Ký tự đặc biệt</label></div></details>
 <h2>Kết quả mã</h2>
 <div class="out" id="eout"></div>
-<div class="row"><button id="cE"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Sao chép mã</button></div>
+<div class="row sm"><button id="cE" title="Sao chép mã"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Sao chép</button><button id="bSw" aria-pressed="false" title="Hiện hoặc ẩn mã từng từ"><svg class="ic" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Từng từ</button></div>
+<div id="wS" hidden><div class="pl">Mã khi mã hoá từng từ riêng, không gộp cụm.</div><div class="grid" id="gS"></div></div>
 <div class="grid" id="gE"></div>
 <div id="nt" class="card" hidden></div>
 </div>
@@ -191,13 +192,32 @@ function alts(w){let t=0;const s=w.toLowerCase().normalize('NFD').replace(/[\u03
  for(const i of Object.keys(D.C).sort((a,b)=>btxt(b).length-btxt(a).length)){const x=btxt(i);if(!s.startsWith(x))continue;const r=s.slice(x.length);if(!r)continue;for(const v of vks(r)){const p=[i,v,t],c=cd(p);if(c!==null&&!seen.has(c)){seen.add(c);out.push({p,c})}}}return out}
 function charAlts(w){const out=[],seen=new Set();if(!w||isB(w))return out;for(const cw of Object.keys(D.C).filter(k=>!isB(k)&&bse(k)===w))for(const r of Object.keys(D.V)){if(!isB(r))continue;const p=[cw,r,0],c=cd(p);if(c!==null&&!seen.has(c)){seen.add(c);out.push({p,c})}}return out}
 function parts(w){if(alts(w).length||charAlts(w).length||split(w))return[w];return w.match(/[\p{L}\p{M}]+|\d|[^\s\p{L}\p{M}\d]/gu)||[w]}
-function toks(txt){return txt.split(/\s+/).filter(Boolean).flatMap(parts).map(w=>{const al=alts(w);charAlts(w).forEach(a=>{if(!al.some(b=>b.c===a.c))al.push(a)});const p=al.length?al[0].p:(split(w)||(w&&Object.keys(D.C).find(k=>!isB(k)&&bse(k)===w)?[Object.keys(D.C).find(k=>!isB(k)&&bse(k)===w),Object.keys(D.V).find(isB)||'',0]:null));return{w,c:cd(p),bad:!cd(p),m:al.length>1?al:null}})}
+function bt(w){const al=alts(w);charAlts(w).forEach(a=>{if(!al.some(b=>b.c===a.c))al.push(a)});const p=al.length?al[0].p:(split(w)||(w&&Object.keys(D.C).find(k=>!isB(k)&&bse(k)===w)?[Object.keys(D.C).find(k=>!isB(k)&&bse(k)===w),Object.keys(D.V).find(isB)||'',0]:null));return{w,c:cd(p),bad:!cd(p),m:al.length>1?al:null}}
+const nn=x=>x.normalize('NFC'),NL=/^[^\p{L}\p{M}\d]*$/u;
+// mục nhiều từ trong bảng mã (cột phụ âm hoặc cột vần), mã theo thanh 0
+function phr(){const g={};for(const t of['C','V'])for(const k of Object.keys(D[t])){if(isB(k))continue;const x=nn(bse(k)).toLowerCase().trim(),w=x.split(/\s+/).filter(Boolean);if(w.length<2)continue;(g[w.join(' ')]=g[w.join(' ')]||{w,ks:[]}).ks.push([t,k])}
+ return Object.values(g).sort((a,b)=>b.w.length-a.w.length)}
+function pAlts(ph){const out=[],seen=new Set();for(const[t,k]of ph.ks)for(const o of Object.keys(t==='C'?D.V:D.C).filter(isB)){const p=t==='C'?[k,o,0]:[o,k,0],c=cd(p);if(c!==null&&!seen.has(c)){seen.add(c);out.push({p,c})}}return out}
+function pMatch(at,i,ph){const n=ph.w.length;if(i+n>at.length)return null;const pc=[];let pre='',suf='';
+ for(let j=0;j<n;j++){const a=nn(at[i+j]),l=a.toLowerCase(),w=ph.w[j];
+  if(j===0){if(!l.endsWith(w))return null;pre=a.slice(0,a.length-w.length);if(!NL.test(pre))return null;pc.push(a.slice(pre.length))}
+  else if(j===n-1){if(!l.startsWith(w))return null;suf=a.slice(w.length);if(!NL.test(suf))return null;pc.push(a.slice(0,w.length))}
+  else{if(l!==w)return null;pc.push(a)}}
+ return{pre,suf,pc}}
+function toks(txt){const at=txt.split(/\s+/).filter(Boolean),P=phr(),out=[],one=w=>parts(w).map(bt);
+ for(let i=0;i<at.length;){let hit=null,ph=null;for(const q of P){const h=pMatch(at,i,q);if(h){const al=pAlts(q);if(al.length){hit=h;ph=q;hit.al=al;break}}}
+  if(!hit){out.push(...one(at[i]));i++;continue}
+  if(hit.pre)out.push(...one(hit.pre));
+  const sep=hit.pc.flatMap(one),al=hit.al.slice();if(sep.length&&sep.every(x=>!x.bad))al.push({p:null,c:sep.map(x=>x.c).join(' ')});
+  out.push({w:hit.pc.join(' '),c:al[0].c,bad:false,m:al.length>1?al:null});
+  if(hit.suf)out.push(...one(hit.suf));i+=ph.w.length}
+ return out}
 let NQ='',NM=[];
 function nrm(x){return x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
 function nlist(){const el=$('#nl');if(!el)return;const q=NQ.trim(),qn=nrm(q),dg=/^\d+$/.test(q)?q:'';
  const rows=NM.map(x=>({x,cm:x.m.map(a=>!!dg&&a.c.includes(dg))})).filter(r=>!q||nrm(r.x.w).includes(qn)||r.cm.some(Boolean));
  $('#nn').textContent=(q?rows.length+'/':'')+NM.length+' từ';
- el.innerHTML=rows.length?rows.map(r=>'<div class="alt"><b>'+esc(r.x.w)+'</b>'+r.x.m.map((a,i)=>'<span class="k'+(i?'':' use')+(r.cm[i]?' hit':'')+'">'+a.c+' <small>('+esc(lab(a.p[0]))+' + '+esc(lab(a.p[1]))+')</small></span>').join('')+'</div>').join(''):'<div class="pl">Không tìm thấy.</div>'}
+ el.innerHTML=rows.length?rows.map(r=>'<div class="alt"><b>'+esc(r.x.w)+'</b>'+r.x.m.map((a,i)=>'<span class="k'+(i?'':' use')+(r.cm[i]?' hit':'')+'">'+a.c+' <small>('+(a.p?esc(lab(a.p[0]))+' + '+esc(lab(a.p[1])):'mã từng từ')+')</small></span>').join('')+'</div>').join(''):'<div class="pl">Không tìm thấy.</div>'}
 function notice(t){const m=[],seen=new Set();t.forEach(x=>{const k=x.w.toLowerCase();if(x.m&&!seen.has(k)){seen.add(k);m.push(x)}});const n=$('#nt');NM=m;n.hidden=!m.length;
  n.innerHTML=m.length?'<h2>Chú ý</h2><div class="pl">Các từ dưới đây tách được nhiều kiểu mã theo bảng mã. Kiểu đầu tiên (đậm, viền màu) là kiểu đang dùng trong kết quả.</div><div class="row"><input id="nq" type="search" placeholder="Tìm từ hoặc số mã…" autocomplete="off" autocapitalize="off"><span id="nn" class="pl" style="flex:0 0 auto"></span></div><div id="nl"></div>':'';
  if(m.length){$('#nq').value=NQ;$('#nq').oninput=e=>{NQ=e.target.value;nlist()};nlist()}}
@@ -209,11 +229,11 @@ function decAll(t){if(t.length!=5)return[];const c=+t.slice(0,2),v=+t.slice(2),o
 function decTok(t){const a=decAll(t);return a.length?a[0]:null}
 function grid(id,items){$(id).innerHTML=items.map((x,i)=>'<div class="cell'+(x.bad?' bad':'')+(x.m?' multi':'')+'"><i>'+(i+1)+'</i><b>'+esc(x.w)+'</b><span>'+(x.c||'Error')+'</span></div>').join('')}
 let TT=0;function toast(m,undo){const t=$('#tt');t.innerHTML='<span></span>'+(undo?'<button id="tU">Hoàn tác</button>':'');t.firstChild.textContent=m;t.hidden=false;if(undo)$('#tU').onclick=()=>{$('#bUn').click();t.hidden=true};clearTimeout(TT);TT=setTimeout(()=>t.hidden=true,5000)}function say(m){$('#st').textContent=m;if(m)setTimeout(()=>$('#st').textContent='',4000)}
-function doEnc(){const t=toks($('#ein').value);grid('#gE',t);notice(t);if(t.some(x=>x.bad))say('Có chữ chưa có mã. Vào tab Bảng mã để nhập.');$('#eout').innerHTML=t.map(x=>'<span class="k'+(x.c?'':' bad')+'">'+(x.c||'Error')+'</span>').join(' ')}
+function doEnc(){const t=toks($('#ein').value);grid('#gE',t);if(!$('#wS').hidden)grid('#gS',$('#ein').value.split(/\s+/).filter(Boolean).flatMap(parts).map(bt));notice(t);if(t.some(x=>x.bad))say('Có chữ chưa có mã. Vào tab Bảng mã để nhập.');$('#eout').innerHTML=t.map(x=>'<span class="k'+(x.c?'':' bad')+'">'+(x.c||'Error')+'</span>').join(' ')}
 function doDec(){const t=$('#din').value.split(/\s+/).filter(Boolean).map(c=>{const a=/^\d{5}$/.test(c)?decAll(c):[];return{w:a.length?a[0]:'Error',c,bad:!a.length,m:a.length>1?a:null}});grid('#gD',t);$('#dout').innerHTML=t.map(x=>x.bad?'<span class="er">Error</span>':esc(x.w)+(x.m?'<sup class="er" title="Mã trùng">!</sup>':'')).join(' ');
 const dm=[...new Map(t.filter(x=>x.m).map(x=>[x.c,x])).values()],n=$('#dnt');n.hidden=!dm.length;n.innerHTML=dm.length?'<h2>Cảnh báo: mã trùng</h2>'+dm.map(x=>'<div class="alt"><b>'+x.c+'</b>'+x.m.map((a,i)=>'<span class="k'+(i?'':' use')+'">'+esc(a)+'</span>').join('')+'</div>').join('')+'<div class="pl">Một mã đang dùng cho nhiều chữ. Chữ đậm, viền màu là chữ được chọn trong kết quả.</div>':''}
 const cp=id=>{const v=$(id).textContent;try{navigator.clipboard.writeText(v);say('')}catch(e){const r=document.createRange();r.selectNodeContents($(id));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy')}};
-$('#bE').onclick=doEnc;$('#bD').onclick=doDec;$('#cE').onclick=()=>cp('#eout');$('#cD').onclick=()=>cp('#dout');
+$('#bSw').onclick=()=>{const w=$('#wS'),on=w.hidden;w.hidden=!on;$('#gE').hidden=on;$('#bSw').classList.toggle('on',on);$('#bSw').setAttribute('aria-pressed',on);if(on)doEnc()};$('#bE').onclick=doEnc;$('#bD').onclick=doDec;$('#cE').onclick=()=>cp('#eout');$('#cD').onclick=()=>cp('#dout');
 const PG_=[
 ['giữ vững chủ quyền biên cương','bảo vệ tổ quốc thân thương','chiến sĩ canh gác đêm trường','quân dân một dạ kiên cường','đảng ta soi sáng con đường'],
 ['quân dân đoàn kết một lòng','toàn dân đồng sức đồng lòng','thề giữ trọn vẹn tấm lòng'],
@@ -314,7 +334,7 @@ function draw(id,T,len,glob){const f=$('#flt').value.trim().toLowerCase(),all={}
 function render(){draw('#tC',D.C,2,0);draw('#tV',D.V,3,1)}
 function addBlank(T,id){let n=1,k;for(;;n++){k=n===1?'':'∅'+n;if(!(k in T))break}T[k]=[null,null,null,null,null];PG[id]=1e9;save();render();say('Đã thêm '+lab(k)+'. Hãy nhập mã cho các dấu.')}
 function ask(m,yes){$('#dqm').textContent=m;$('#dq').hidden=false;$('#dqy').onclick=()=>{$('#dq').hidden=true;yes()};$('#dqn').onclick=()=>{$('#dq').hidden=true}}
-function add(inp,T,size,glob){const k=$(inp).value.trim().toLowerCase().replace(/#\d*$/,'');if(!k||isB(k))return;
+function add(inp,T,size,glob){const k=$(inp).value.trim().toLowerCase().replace(/\s+/g,' ').replace(/#\d*$/,'');if(!k||isB(k))return;
  if(k in T&&!add.ok){ask('Chữ "'+k+'" đã có trong bảng. Bạn có muốn tiếp tục tạo thêm một dòng với bộ mã khác không?',()=>{add.ok=1;try{add(inp,T,size,glob)}finally{add.ok=0}});return}const used=new Set();for(const o in T)T[o].forEach((v,g)=>used.add(glob?v:g+'-'+v));
  let nk=k;if(k in T){let n=2;while((k+'#'+n) in T)n++;nk=k+'#'+n}
  const ent=Object.entries(T);let at=ent.length;ent.forEach(([a],i)=>{if(!isB(a)&&bse(a)===k)at=i+1});ent.splice(at,0,[nk,[null,null,null,null,null]]);for(const a in T)delete T[a];ent.forEach(([a,b])=>T[a]=b);
